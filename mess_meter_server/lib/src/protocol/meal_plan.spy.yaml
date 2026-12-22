@@ -1,0 +1,28 @@
+# All quantities strictly in INTEGER grams (or ml for chai). Zero floating-point kg values persisted.
+class: MealPlan
+table: meal_plan
+fields:
+  mealId: int
+  planVersion: int
+  baseExpected: int
+  effectiveExpected: int
+  activeOptOutCount: int
+  silentNonResponderEstimate: int
+  predictedExpected: int
+  riceGrams: int
+  dalGrams: int
+  vegGrams: int
+  chaiMl: int
+  pakodeGrams: int
+  ricePerStudentGrams: int
+  dalPerStudentGrams: int
+  vegPerStudentGrams: int
+  pakkaBatchStudents: int
+  topUpBoundStudents: int
+  guardStatus: String
+  guardMessage: String?
+  updatedAt: DateTime
+indexes:
+  meal_plan_meal_idx:
+    fields: mealId
+    unique: true

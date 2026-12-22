@@ -1,0 +1,17 @@
+# Voice correction proposal — applied only after explicit user confirmation.
+class: VoiceFeedback
+table: voice_feedback
+fields:
+  mealId: int
+  proposalId: String
+  transcript: String
+  parsedIntent: String
+  targetDish: String?
+  proposedValue: int
+  status: String
+  createdAt: DateTime
+  confirmedAt: DateTime?
+indexes:
+  voice_feedback_proposal_idx:
+    fields: proposalId
+    unique: true

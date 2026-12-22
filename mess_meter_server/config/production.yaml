@@ -1,0 +1,29 @@
+apiServer:
+  port: 8080
+  publicHost: api.example.serverpod.space
+  publicPort: 443
+  publicScheme: https
+
+insightsServer:
+  port: 8081
+  publicHost: insights.example.serverpod.space
+  publicPort: 443
+  publicScheme: https
+
+webServer:
+  port: 8082
+  publicHost: app.example.serverpod.space
+  publicPort: 443
+  publicScheme: https
+
+database:
+  host: set-via-serverpod-cloud
+  port: 5432
+  name: mess_meter_agent
+  user: postgres
+  requireSsl: true
+
+maxRequestSize: 5242880
+sessionLogs:
+  persistentEnabled: true
+  consoleEnabled: false

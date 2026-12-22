@@ -1,0 +1,1091 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mess-Meter Agent — Redesigned UI Preview (Team NOVEX)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --canvas: #F6F3EC;
+      --surface: #FFFFFF;
+      --surface-alt: #EDE8DD;
+      --border: #E3DCCD;
+      --emerald: #0F3D34;
+      --emerald-soft: #19584B;
+      --emerald-tint: #E4F0EC;
+      --terracotta: #C84B1D;
+      --terracotta-tint: #FCECE6;
+      --herb: #15803D;
+      --herb-tint: #E6F5EC;
+      --amber: #B45309;
+      --amber-tint: #FEF3DC;
+      --danger: #B91C1C;
+      --danger-tint: #FEE8E8;
+      --ink: #13201D;
+      --ink-muted: #5A6763;
+      --on-emerald: #F8F6F1;
+      --on-emerald-muted: #B8CEC8;
+      --scale: 1;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      background:
+        radial-gradient(circle at 12% 10%, rgba(15, 61, 52, 0.08), transparent 36%),
+        radial-gradient(circle at 88% 85%, rgba(200, 75, 29, 0.08), transparent 38%),
+        #EAE4D7;
+      color: var(--ink);
+      min-height: 100vh;
+    }
+
+    .studio {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 20px 20px 44px;
+      display: grid;
+      grid-template-columns: 310px 1fr;
+      gap: 24px;
+      align-items: start;
+    }
+
+    @media (max-width: 960px) {
+      .studio { grid-template-columns: 1fr; padding: 12px; }
+    }
+
+    /* Left control rail */
+    .rail {
+      background: rgba(255, 255, 255, 0.88);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+      border-radius: 26px;
+      padding: 20px;
+      position: sticky;
+      top: 16px;
+      box-shadow: 0 18px 40px rgba(19, 32, 29, 0.06);
+    }
+
+    @media (max-width: 960px) {
+      .rail { position: static; }
+    }
+
+    .rail-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .brand-mark {
+      width: 36px; height: 36px; border-radius: 11px;
+      background: var(--emerald); color: var(--on-emerald);
+      display: grid; place-items: center; position: relative;
+      font-size: 18px; flex-shrink: 0;
+    }
+    .brand-mark::after {
+      content: ''; position: absolute; top: 5px; right: 5px;
+      width: 7px; height: 7px; border-radius: 50%;
+      background: var(--terracotta);
+    }
+    .rail h1 {
+      font-size: 17px; margin: 0; font-weight: 800; letter-spacing: -0.3px;
+    }
+    .rail-sub { font-size: 11px; color: var(--ink-muted); font-weight: 700; letter-spacing: 0.6px; text-transform: uppercase; }
+    .rail-note {
+      font-size: 12px; color: var(--ink-muted); line-height: 1.45;
+      margin: 0 0 14px;
+    }
+    .rail-section {
+      margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border);
+    }
+    .rail-label {
+      font-size: 10.5px; font-weight: 800; letter-spacing: 0.8px;
+      text-transform: uppercase; color: var(--ink-muted); margin-bottom: 8px;
+    }
+    .chip-row { display: flex; flex-wrap: wrap; gap: 6px; }
+    .ctrl-chip {
+      border: 1px solid var(--border); background: var(--canvas);
+      color: var(--ink); border-radius: 999px; padding: 6px 10px;
+      font-size: 11.5px; font-weight: 700; cursor: pointer;
+      transition: all 0.18s ease;
+    }
+    .ctrl-chip:hover { border-color: var(--emerald); }
+    .ctrl-chip.active {
+      background: var(--emerald); color: var(--on-emerald); border-color: var(--emerald);
+    }
+
+    .director-list { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
+    .director-btn {
+      width: 100%; text-align: left; display: flex; align-items: center; gap: 9px;
+      padding: 8px 10px; border-radius: 13px; border: 1px solid var(--border);
+      background: var(--surface); cursor: pointer; color: var(--ink);
+      font-size: 12px; font-weight: 700; transition: all 0.16s ease;
+    }
+    .director-btn:hover { border-color: var(--emerald); background: var(--emerald-tint); }
+    .director-num {
+      width: 22px; height: 22px; border-radius: 50%; flex-shrink: 0;
+      background: var(--emerald-tint); color: var(--emerald);
+      display: grid; place-items: center; font-size: 11px; font-weight: 800;
+    }
+
+    /* Stage */
+    .stage {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 24px;
+      align-items: flex-start;
+    }
+
+    /* Phone Frame */
+    .phone {
+      width: 390px;
+      max-width: 100%;
+      background: var(--canvas);
+      border-radius: 40px;
+      border: 9px solid #1C2623;
+      box-shadow: 0 30px 70px rgba(15, 61, 52, 0.2), 0 8px 20px rgba(0, 0, 0, 0.08);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      transition: width 0.22s ease;
+      font-size: calc(14px * var(--scale));
+    }
+    .phone.compact { width: 360px; }
+    .phone-scroll {
+      height: 700px;
+      overflow-y: auto;
+      padding: 12px 15px 28px;
+      scrollbar-width: thin;
+    }
+    .phone.compact .phone-scroll { height: 616px; }
+    .phone-notch {
+      height: 22px; background: #1C2623;
+      display: flex; justify-content: center; align-items: center;
+    }
+    .phone-notch span {
+      width: 72px; height: 5px; border-radius: 99px; background: #3A4844;
+    }
+
+    /* App header */
+    .app-bar {
+      display: flex; align-items: center; gap: 8px; padding: 10px 15px 8px;
+      background: var(--canvas); border-bottom: 1px solid rgba(227, 220, 205, 0.55);
+    }
+    .app-title {
+      font-weight: 800; font-size: calc(16px * var(--scale));
+      letter-spacing: -0.3px; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .sync-pill {
+      display: inline-flex; align-items: center; gap: 5px;
+      font-size: 10.5px; font-weight: 800; border-radius: 999px;
+      padding: 5px 9px; white-space: nowrap;
+    }
+    .sync-pill .dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+    .sync-live { background: var(--herb-tint); color: var(--herb); }
+    .sync-poll { background: var(--amber-tint); color: var(--amber); }
+    .sync-offline { background: var(--danger-tint); color: var(--danger); }
+    .icon-btn {
+      width: 34px; height: 34px; border-radius: 11px; border: 1px solid var(--border);
+      background: var(--surface); color: var(--ink); cursor: pointer;
+      display: grid; place-items: center; font-size: 14px;
+    }
+
+    .role-dock {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px;
+      padding: 4px; margin: 8px 15px 2px; border-radius: 15px;
+      background: var(--surface-alt); border: 1px solid var(--border);
+    }
+    .role-tab {
+      border: 0; background: transparent; padding: 9px 6px; border-radius: 11px;
+      font-size: calc(12.5px * var(--scale)); font-weight: 700; color: var(--ink-muted);
+      cursor: pointer; transition: all 0.18s ease;
+    }
+    .role-tab.active {
+      background: var(--emerald); color: var(--on-emerald);
+      box-shadow: 0 3px 10px rgba(15, 61, 52, 0.22);
+    }
+
+    .badge {
+      display: inline-block; padding: 3px 8px; border-radius: 999px;
+      font-size: 9.5px; font-weight: 800; letter-spacing: 0.7px;
+      background: var(--surface-alt); color: var(--ink-muted);
+      border: 1px solid var(--border); white-space: nowrap;
+    }
+    .badge.dark {
+      background: rgba(255, 255, 255, 0.14); color: var(--on-emerald);
+      border-color: rgba(255, 255, 255, 0.22);
+    }
+
+    .banner {
+      padding: 10px 12px; border-radius: 14px; font-size: calc(12px * var(--scale));
+      font-weight: 600; margin-bottom: 12px; line-height: 1.35;
+      background: var(--emerald-tint); color: var(--emerald);
+      border: 1px solid rgba(15, 61, 52, 0.18);
+    }
+    .banner.offline { background: var(--danger-tint); color: var(--danger); border-color: rgba(185, 28, 28, 0.25); }
+    .banner.hold { background: var(--amber-tint); color: var(--ink); border-color: rgba(180, 83, 9, 0.4); }
+
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 22px; padding: 16px; margin-bottom: 12px;
+      box-shadow: 0 4px 16px rgba(19, 32, 29, 0.03);
+    }
+    .hero-slab {
+      background: linear-gradient(155deg, #0F3D34 0%, #165447 100%);
+      color: var(--on-emerald); border-radius: 26px; padding: 20px;
+      margin-bottom: 12px; box-shadow: 0 14px 30px rgba(15, 61, 52, 0.22);
+    }
+    .hero-count {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: calc(68px * var(--scale));
+      font-weight: 700; line-height: 0.98; letter-spacing: -2px;
+      font-variant-numeric: tabular-nums;
+      margin: 6px 0 4px;
+      transition: transform 0.22s ease, color 0.22s ease;
+    }
+    .hero-count.flash { transform: scale(1.06); color: #9CF6BD; }
+    .hero-muted { color: var(--on-emerald-muted); font-size: calc(12.5px * var(--scale)); }
+
+    .btn {
+      width: 100%; min-height: 58px; border-radius: 17px; border: 0;
+      font-family: inherit; font-size: calc(15px * var(--scale)); font-weight: 800;
+      cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
+      gap: 8px; padding: 12px 16px; transition: transform 0.14s ease, opacity 0.16s ease;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-emerald { background: var(--emerald); color: var(--on-emerald); }
+    .btn-terracotta { background: var(--terracotta); color: #fff; }
+    .btn-outline {
+      background: var(--surface); color: var(--emerald);
+      border: 1.5px solid var(--border);
+    }
+
+    .date-strip { display: flex; gap: 7px; overflow-x: auto; padding-bottom: 4px; margin-bottom: 12px; }
+    .date-pill {
+      min-width: 44px; padding: 8px 4px; border-radius: 14px; text-align: center;
+      background: var(--surface); border: 1px solid var(--border);
+      font-size: 11px; font-weight: 700; color: var(--ink-muted);
+    }
+    .date-pill strong { display: block; font-size: 14px; color: var(--ink); margin-top: 2px; }
+    .date-pill.today { background: var(--emerald); border-color: var(--emerald); color: var(--on-emerald-muted); }
+    .date-pill.today strong { color: var(--on-emerald); }
+
+    .meal-pills { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 12px; }
+    .meal-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 8px 12px; border-radius: 14px; border: 1px solid var(--border);
+      background: var(--surface); color: var(--ink);
+      font-size: calc(12.5px * var(--scale)); font-weight: 700; cursor: pointer;
+    }
+    .meal-pill.active { background: var(--emerald); border-color: var(--emerald); color: var(--on-emerald); }
+    .status-dot { width: 7px; height: 7px; border-radius: 50%; background: #A2AEA9; }
+    .status-dot.open { background: var(--herb); }
+    .meal-pill.active .status-dot.open { background: #7CF2A5; }
+
+    .menu-row {
+      display: flex; justify-content: space-between; align-items: center;
+      gap: 8px; padding: 9px 0; border-bottom: 1px solid #EFEAE0;
+      font-size: calc(13.5px * var(--scale)); font-weight: 600;
+    }
+    .menu-row:last-child { border-bottom: 0; padding-bottom: 0; }
+
+    .qty-bar-bg {
+      height: 8px; border-radius: 99px; background: var(--surface-alt); overflow: hidden; margin: 7px 0 5px;
+    }
+    .qty-bar-fill { height: 100%; border-radius: 99px; transition: width 0.25s ease; }
+
+    .kpi-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+    .kpi-mini {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 17px; padding: 11px 10px;
+    }
+    .kpi-mini small { display: block; font-size: 10px; font-weight: 700; color: var(--ink-muted); }
+    .kpi-mini strong {
+      display: block; font-size: calc(16px * var(--scale)); font-weight: 800;
+      font-variant-numeric: tabular-nums; margin-top: 3px;
+    }
+
+    input[type="text"], input[type="password"] {
+      width: 100%; padding: 12px 13px; border-radius: 14px;
+      border: 1px solid var(--border); background: var(--canvas);
+      font-family: inherit; font-size: calc(13.5px * var(--scale)); color: var(--ink);
+      margin-bottom: 10px;
+    }
+    input[type="range"] { width: 100%; accent-color: var(--emerald); }
+
+    .row-between { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .feed-item {
+      display: flex; gap: 9px; align-items: flex-start;
+      padding: 10px 12px; background: var(--surface);
+      border: 1px solid var(--border); border-radius: 14px;
+      margin-bottom: 7px; font-size: calc(12px * var(--scale)); font-weight: 600;
+    }
+    .feed-dot { width: 8px; height: 8px; border-radius: 50%; margin-top: 4px; flex-shrink: 0; background: var(--emerald); }
+    .feed-dot.amber { background: var(--amber); }
+
+    .hindi-box {
+      padding: 12px; border-radius: 14px; background: var(--emerald-tint);
+      color: var(--emerald); font-size: calc(13.5px * var(--scale)); font-weight: 700;
+      margin-top: 10px; line-height: 1.4;
+    }
+    .proposal-box {
+      padding: 14px; border-radius: 16px; background: var(--terracotta-tint);
+      border: 1px solid rgba(200, 75, 29, 0.35); margin-top: 10px;
+    }
+    .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+    .quote {
+      font-size: 11.5px; font-style: italic; color: var(--ink-muted);
+      border-left: 3px solid var(--emerald); padding-left: 10px; margin-top: 12px;
+      line-height: 1.45;
+    }
+    .state-center { text-align: center; padding: 48px 18px; }
+  </style>
+</head>
+<body>
+  <div class="studio">
+    <!-- Left Judge & Demo Director Control Rail -->
+    <aside class="rail">
+      <div class="rail-brand">
+        <div class="brand-mark">🍲</div>
+        <div>
+          <h1>Mess-Meter Agent</h1>
+          <div class="rail-sub">Team NOVEX · New UI</div>
+        </div>
+      </div>
+      <p class="rail-note">
+        Completely redesigned <strong>Warm Alabaster & Forest Emerald</strong> UI. Every number uses exact deterministic integer-gram math.
+      </p>
+
+      <div class="rail-section">
+        <div class="rail-label">View Mode</div>
+        <div class="chip-row">
+          <button class="ctrl-chip active" id="modeSingle" onclick="setLayout('single')">Single Phone</button>
+          <button class="ctrl-chip" id="modeDual" onclick="setLayout('dual')">Dual Sync (Student + Kitchen)</button>
+        </div>
+      </div>
+
+      <div class="rail-section">
+        <div class="rail-label">Responsive QA</div>
+        <div class="chip-row">
+          <button class="ctrl-chip" id="btnCompact" onclick="toggleCompact()">360×640 Viewport</button>
+          <button class="ctrl-chip" id="btnScale" onclick="toggleScale()">Text Scale 1.3×</button>
+        </div>
+      </div>
+
+      <div class="rail-section">
+        <div class="rail-label">Sync & Fault Simulation</div>
+        <div class="chip-row">
+          <button class="ctrl-chip active" data-sync="live" onclick="setSync('live')">Live Stream</button>
+          <button class="ctrl-chip" data-sync="poll" onclick="setSync('poll')">1.5s Poll</button>
+          <button class="ctrl-chip" data-sync="offline" onclick="setSync('offline')">Offline</button>
+          <button class="ctrl-chip" id="btnVoiceFail" onclick="toggleVoiceFail()">Voice Timeout</button>
+          <button class="ctrl-chip" onclick="setUiState('loading')">Loading</button>
+          <button class="ctrl-chip" onclick="setUiState('empty')">Empty</button>
+          <button class="ctrl-chip" onclick="setUiState('error')">Server Err</button>
+          <button class="ctrl-chip" onclick="setUiState('ready')">Ready</button>
+        </div>
+      </div>
+
+      <div class="rail-section">
+        <div class="rail-label">Demo Director (Runbook)</div>
+        <div class="director-list">
+          <button class="director-btn" onclick="runDirector(1)"><span class="director-num">1</span>Reset baseline (342)</button>
+          <button class="director-btn" onclick="runDirector(2)"><span class="director-num">2</span>Student opts out (342 → 341)</button>
+          <button class="director-btn" onclick="runDirector(3)"><span class="director-num">3</span>Kitchen taps Sunao (Hindi TTS)</button>
+          <button class="director-btn" onclick="runDirector(4)"><span class="director-num">4</span>Voice proposal “360 students”</button>
+          <button class="director-btn" onclick="runDirector(5)"><span class="director-num">5</span>Confirm 360 plan</button>
+          <button class="director-btn" onclick="runDirector(6)"><span class="director-num">6</span>Trigger 15% anomaly hold</button>
+          <button class="director-btn" onclick="runDirector(7)"><span class="director-num">7</span>Log 5 kg rice → 119 g</button>
+          <button class="director-btn" onclick="runDirector(8)"><span class="director-num">8</span>Open Warden summary</button>
+        </div>
+      </div>
+
+      <div class="quote">
+        “Numbers deterministic hain. Agent sirf number tab badalta hai jab valid event, rule aur confirmation available ho.”
+      </div>
+    </aside>
+
+    <!-- Phone Preview Stage -->
+    <main class="stage" id="stage"></main>
+  </div>
+
+  <script>
+    const PORTIONS = { rice: 124, dal: 53, veg: 73, chaiMl: 150, pakodeG: 65 };
+    const BASE_EXPECTED = { breakfast: 285, lunch: 368, snacks: 210, dinner: 342 };
+    const MENUS = {
+      breakfast: { label: 'Breakfast', cutoff: '6:30 AM', open: false, status: 'Closed', items: [['Indori Poha & Sev', 'Main'], ['Moong Sprouts Bowl', 'Protein'], ['Masala Chai', 'Drink']] },
+      lunch: { label: 'Lunch', cutoff: '10:30 AM', open: false, status: 'Closed', items: [['Yellow Dal Tadka', 'Dal'], ['Aloo Gobhi Masala', 'Veg'], ['Jeera Rice & Roti', 'Main'], ['Mint Raita', 'Side']] },
+      snacks: { label: 'Snacks', cutoff: '3:00 PM', open: true, status: 'Open now', items: [['Adrak Elaichi Chai', 'Drink'], ['Crispy Onion Pakode', 'Snack'], ['Mint Chutney', 'Side']] },
+      dinner: { label: 'Dinner', cutoff: '5:00 PM', open: true, status: '2 hrs left', items: [['Dal Mughlai', 'Dal'], ['Kadhai Mushroom', 'Veg'], ['Steamed Rice & Roti', 'Main'], ['Papad + Sooji Halwa', 'Side']] },
+    };
+
+    const state = {
+      layout: 'single',
+      compact: false,
+      largeText: false,
+      loggedIn: false,
+      activeRole: 'student',
+      meal: 'dinner',
+      sync: 'live',
+      uiState: 'ready',
+      voiceFail: false,
+      optedOut: { breakfast: false, lunch: false, snacks: false, dinner: false },
+      counts: { ...BASE_EXPECTED },
+      activeOptOuts: { breakfast: 0, lunch: 0, snacks: 0, dinner: 0 },
+      planVersion: { breakfast: 1, lunch: 1, snacks: 1, dinner: 1 },
+      portionOverride: { rice: 124, dal: 53, veg: 73 },
+      safetyHold: false,
+      hindiLine: '',
+      voiceNotice: '',
+      voiceInput: '360 students honge',
+      proposal: null,
+      leftoverDish: 'rice',
+      leftoverGrams: 5000,
+      lastRec: null,
+      whatIf: 342,
+      profileOpen: false,
+      notice: '',
+      queued: 0,
+      flashCount: false,
+      feed: [{ type: 'seed', msg: 'Dinner plan initialized at 342 students (DEMO DATA).' }],
+    };
+
+    const kg = (g) => (g / 1000).toFixed(1);
+    const L = (ml) => (ml / 1000).toFixed(1);
+    const comma = (n) => n.toLocaleString('en-IN');
+
+    function computeMeal(mealType, overrideCount) {
+      const count = Math.max(0, overrideCount ?? state.counts[mealType]);
+      const isSnacks = mealType === 'snacks';
+      const riceG = isSnacks ? 0 : count * state.portionOverride.rice;
+      const dalG = isSnacks ? 0 : count * state.portionOverride.dal;
+      const vegG = isSnacks ? 0 : count * state.portionOverride.veg;
+      const chaiMl = isSnacks ? count * PORTIONS.chaiMl : 0;
+      const pakodeG = isSnacks ? count * PORTIONS.pakodeG : 0;
+      const pakka = count <= 0 ? 0 : Math.max(0, count - 22);
+      const topUp = count <= 0 ? 0 : Math.min(450, Math.max(count, count + 18));
+      const timeWord = mealType === 'breakfast' ? 'subah' : mealType === 'lunch' ? 'dopahar' : mealType === 'snacks' ? 'shaam' : 'raat';
+      const hindi = isSnacks
+        ? `Aaj ${timeWord} ${count} students ke liye ${L(chaiMl)} litre chai aur ${kg(pakodeG)} kilo pakode taiyaar karne hain.`
+        : `Aaj ${timeWord} ${count} students ke liye ${kg(riceG)} kilo chawal, ${kg(dalG)} kilo dal aur ${kg(vegG)} kilo sabzi taiyaar karni hai.`;
+      return { count, isSnacks, riceG, dalG, vegG, chaiMl, pakodeG, pakka, topUp, hindi };
+    }
+
+    function parseVoice(raw) {
+      const text = raw.trim().toLowerCase();
+      const sm = text.match(/\b(\d{2,4})\s*(?:students?|log|bacche|bachche|plates?)\b/);
+      if (sm) {
+        const val = parseInt(sm[1], 10);
+        if (val >= 10 && val <= 2000) return { ok: true, intent: 'student_count', value: val, summary: `${val} students` };
+      }
+      const dm = text.match(/\b(chawal|rice|dal|sabzi|veg)\s*(?:ko)?\s*(\d{1,3})\s*(?:kilo|kg)\b/);
+      if (dm) {
+        const rawDish = dm[1];
+        const kgVal = parseInt(dm[2], 10);
+        if (kgVal >= 1 && kgVal <= 500) {
+          const dish = (rawDish === 'chawal' || rawDish === 'rice') ? 'rice' : rawDish === 'dal' ? 'dal' : 'veg';
+          return { ok: true, intent: 'dish_correction', dish, value: kgVal * 1000, summary: `${dish} ${kg(kgVal * 1000)} kg` };
+        }
+      }
+      return { ok: false, error: `Unsupported phrase. Say "360 students honge" or "chawal 40 kilo".` };
+    }
+
+    function triggerFlash() {
+      state.flashCount = true;
+      setTimeout(() => { state.flashCount = false; render(); }, 280);
+    }
+
+    function pushFeed(msg, type = 'normal') {
+      state.feed.unshift({ type, msg });
+      if (state.feed.length > 6) state.feed.pop();
+    }
+
+    function setLayout(mode) {
+      state.layout = mode;
+      if (mode === 'dual') state.loggedIn = true;
+      document.getElementById('modeSingle').classList.toggle('active', mode === 'single');
+      document.getElementById('modeDual').classList.toggle('active', mode === 'dual');
+      render();
+    }
+
+    function toggleCompact() {
+      state.compact = !state.compact;
+      document.getElementById('btnCompact').classList.toggle('active', state.compact);
+      render();
+    }
+
+    function toggleScale() {
+      state.largeText = !state.largeText;
+      document.documentElement.style.setProperty('--scale', state.largeText ? '1.22' : '1');
+      document.getElementById('btnScale').classList.toggle('active', state.largeText);
+      render();
+    }
+
+    function setSync(mode) {
+      state.sync = mode;
+      document.querySelectorAll('[data-sync]').forEach(el => el.classList.toggle('active', el.dataset.sync === mode));
+      if (mode === 'offline') {
+        state.notice = 'Airplane mode active — showing last-known snapshot. Safe actions queue locally.';
+      } else if (state.queued > 0) {
+        state.notice = `Reconnected! Synced ${state.queued} queued action(s).`;
+        state.queued = 0;
+      } else {
+        state.notice = mode === 'poll' ? 'Live stream unavailable — using 1.5s polling fallback.' : '';
+      }
+      render();
+    }
+
+    function toggleVoiceFail() {
+      state.voiceFail = !state.voiceFail;
+      document.getElementById('btnVoiceFail').classList.toggle('active', state.voiceFail);
+      render();
+    }
+
+    function setUiState(st) { state.uiState = st; render(); }
+
+    function loginAs(role) {
+      state.activeRole = role;
+      state.loggedIn = true;
+      state.uiState = 'ready';
+      render();
+    }
+
+    function switchRole(role) {
+      state.activeRole = role;
+      state.uiState = 'ready';
+      render();
+    }
+
+    function selectMeal(m) {
+      state.meal = m;
+      state.hindiLine = '';
+      state.voiceNotice = '';
+      state.proposal = null;
+      render();
+    }
+
+    function toggleOptOut() {
+      const m = state.meal;
+      if (!MENUS[m].open) return;
+      if (state.sync === 'offline') {
+        state.queued += 1;
+        state.notice = `Offline: opt-out queued (${state.queued} pending).`;
+        render();
+        return;
+      }
+      if (!state.optedOut[m]) {
+        state.optedOut[m] = true;
+        state.activeOptOuts[m] = 1;
+        state.counts[m] = BASE_EXPECTED[m] - 1;
+        state.planVersion[m] += 1;
+        state.notice = `Opt-out saved. Kitchen updated to ${state.counts[m]} students.`;
+        pushFeed(`Student skipped ${MENUS[m].label}. Kitchen plan updated to ${state.counts[m]}.`);
+      } else {
+        state.optedOut[m] = false;
+        state.activeOptOuts[m] = 0;
+        state.counts[m] = BASE_EXPECTED[m];
+        state.planVersion[m] += 1;
+        state.notice = `Restored! Kitchen updated to ${state.counts[m]} students.`;
+        pushFeed(`Student restored ${MENUS[m].label}. Kitchen plan updated to ${state.counts[m]}.`);
+      }
+      triggerFlash();
+      render();
+    }
+
+    function triggerSunao() {
+      const info = computeMeal(state.meal);
+      state.hindiLine = info.hindi;
+      if (state.voiceFail || state.sync === 'offline') {
+        state.voiceNotice = 'Gnani voice timed out (2.5s limit). Showing cached deterministic Hindi script.';
+      } else {
+        state.voiceNotice = 'Deterministic Hindi script generated (server-side Gnani TTS proxy flow).';
+        try {
+          if ('speechSynthesis' in window) {
+            window.speechSynthesis.cancel();
+            const u = new SpeechSynthesisUtterance(info.hindi);
+            u.lang = 'hi-IN';
+            window.speechSynthesis.speak(u);
+          }
+        } catch (_) {}
+      }
+      render();
+    }
+
+    function submitVoice(inputOverride) {
+      const inputEl = document.getElementById('voiceTextInput');
+      const txt = inputOverride ?? (inputEl ? inputEl.value : state.voiceInput);
+      state.voiceInput = txt;
+      const parsed = parseVoice(txt);
+      if (!parsed.ok) {
+        state.proposal = null;
+        state.voiceNotice = parsed.error;
+      } else {
+        state.proposal = parsed;
+        state.voiceNotice = '';
+      }
+      render();
+    }
+
+    function confirmProposal() {
+      if (!state.proposal) return;
+      const p = state.proposal;
+      if (p.intent === 'student_count') {
+        state.counts[state.meal] = p.value;
+        state.planVersion[state.meal] += 1;
+        pushFeed(`Voice correction confirmed: ${p.summary} (Plan v${state.planVersion[state.meal]}).`);
+        state.notice = `Correction confirmed: ${p.summary}.`;
+      } else if (p.intent === 'dish_correction') {
+        const c = Math.max(1, state.counts[state.meal]);
+        state.portionOverride[p.dish] = Math.min(400, Math.max(40, Math.round(p.value / c)));
+        state.planVersion[state.meal] += 1;
+        pushFeed(`Voice dish correction confirmed: ${p.summary}.`);
+        state.notice = `Dish target updated: ${p.summary}.`;
+      }
+      state.proposal = null;
+      triggerFlash();
+      render();
+    }
+
+    function cancelProposal() {
+      state.proposal = null;
+      state.notice = 'Proposal cancelled. Kitchen plan unchanged.';
+      render();
+    }
+
+    function triggerAnomaly() {
+      state.safetyHold = true;
+      state.planVersion[state.meal] += 1;
+      const msg = 'Unusual spike — keeping the previous prep plan until reviewed.';
+      state.notice = msg;
+      pushFeed(msg, 'amber');
+      render();
+    }
+
+    function logLeftover() {
+      const dish = state.leftoverDish;
+      const g = state.leftoverGrams;
+      const prev = state.portionOverride[dish] || 124;
+      const minP = dish === 'rice' ? 80 : dish === 'dal' ? 40 : 50;
+      const exceeded = g > 3000;
+      const next = exceeded ? Math.max(minP, prev - 5) : prev;
+      const label = dish === 'rice' ? 'Rice' : dish === 'dal' ? 'Dal' : 'Veg';
+      state.lastRec = {
+        dish: label,
+        prev,
+        next,
+        reason: exceeded ? `${label} leftover exceeded 3 kg yesterday.` : `${label} leftover within 3 kg threshold. Portion unchanged.`,
+      };
+      pushFeed(`${label} leftover ${kg(g)} kg logged → next suggestion ${next} g/student.`);
+      state.notice = `Next ${label.toLowerCase()} portion suggestion: ${next} g/student.`;
+      render();
+    }
+
+    function resetDemo() {
+      state.meal = 'dinner';
+      state.sync = 'live';
+      state.uiState = 'ready';
+      state.optedOut = { breakfast: false, lunch: false, snacks: false, dinner: false };
+      state.counts = { ...BASE_EXPECTED };
+      state.activeOptOuts = { breakfast: 0, lunch: 0, snacks: 0, dinner: 0 };
+      state.planVersion = { breakfast: 1, lunch: 1, snacks: 1, dinner: 1 };
+      state.portionOverride = { rice: 124, dal: 53, veg: 73 };
+      state.safetyHold = false;
+      state.hindiLine = '';
+      state.voiceNotice = '';
+      state.proposal = null;
+      state.lastRec = null;
+      state.leftoverGrams = 5000;
+      state.leftoverDish = 'rice';
+      state.whatIf = 342;
+      state.queued = 0;
+      state.notice = 'Demo reset to 342 students (DEMO DATA).';
+      state.feed = [{ type: 'seed', msg: 'Dinner plan initialized at 342 students (DEMO DATA).' }];
+      document.querySelectorAll('[data-sync]').forEach(el => el.classList.toggle('active', el.dataset.sync === 'live'));
+      render();
+    }
+
+    function runDirector(step) {
+      state.loggedIn = true;
+      state.uiState = 'ready';
+      if (step === 1) { resetDemo(); state.activeRole = 'student'; }
+      if (step === 2) { if (!state.optedOut.dinner) { state.meal = 'dinner'; toggleOptOut(); } if (state.layout === 'single') state.activeRole = 'kitchen'; }
+      if (step === 3) { state.activeRole = 'kitchen'; triggerSunao(); return; }
+      if (step === 4) { state.activeRole = 'kitchen'; submitVoice('360 students honge'); return; }
+      if (step === 5) { state.activeRole = 'kitchen'; confirmProposal(); return; }
+      if (step === 6) { triggerAnomaly(); return; }
+      if (step === 7) { state.leftoverDish = 'rice'; state.leftoverGrams = 5000; logLeftover(); return; }
+      if (step === 8) { state.activeRole = 'warden'; }
+      render();
+    }
+
+    function dateStripHtml() {
+      const letters = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
+      const now = new Date();
+      let html = '';
+      for (let i = -1; i < 6; i++) {
+        const d = new Date(now);
+        d.setDate(now.getDate() + i);
+        const cls = i === 0 ? 'date-pill today' : 'date-pill';
+        html += `<div class="${cls}">${letters[d.getDay()]}<strong>${d.getDate()}</strong></div>`;
+      }
+      return html;
+    }
+
+    function syncBadgeHtml() {
+      if (state.sync === 'offline') return `<span class="sync-pill sync-offline"><span class="dot"></span>Offline</span>`;
+      if (state.sync === 'poll') return `<span class="sync-pill sync-poll"><span class="dot"></span>1.5s Poll</span>`;
+      return `<span class="sync-pill sync-live"><span class="dot"></span>Live</span>`;
+    }
+
+    function bannerHtml() {
+      if (state.sync === 'offline') return `<div class="banner offline">Offline mode — showing last-known snapshot${state.queued ? ` (${state.queued} queued)` : ''}.</div>`;
+      if (state.notice) return `<div class="banner">${state.notice}</div>`;
+      return '';
+    }
+
+    function loginHtml() {
+      return `
+        <div class="phone-scroll">
+          <div class="row-between" style="margin-bottom:18px;">
+            <div style="display:flex;align-items:center;gap:10px;">
+              <div class="brand-mark">🍲</div>
+              <div>
+                <div style="font-weight:800;font-size:17px;">Mess-Meter</div>
+                <div style="font-size:10px;font-weight:700;letter-spacing:0.9px;color:var(--ink-muted);">NOVEX · TRACK 1</div>
+              </div>
+            </div>
+            <span class="badge">DEMO DATA</span>
+          </div>
+          <div class="hero-slab">
+            <span class="badge dark">Deterministic Food-Planning Agent</span>
+            <h2 style="font-size:28px;line-height:1.12;letter-spacing:-0.8px;margin:14px 0 8px;">Cook for who<br/>is actually eating.</h2>
+            <p class="hero-muted" style="margin:0;line-height:1.45;">Server-verified counts, integer-gram prep sheets, and Hindi voice control — zero guesswork.</p>
+          </div>
+          <div class="rail-label" style="margin:14px 0 8px;">Choose Workspace</div>
+          <div class="role-dock" style="margin:0 0 14px;">
+            <button class="role-tab ${state.activeRole==='student'?'active':''}" onclick="state.activeRole='student';render()">Student</button>
+            <button class="role-tab ${state.activeRole==='kitchen'?'active':''}" onclick="state.activeRole='kitchen';render()">Kitchen</button>
+            <button class="role-tab ${state.activeRole==='warden'?'active':''}" onclick="state.activeRole='warden';render()">Warden</button>
+          </div>
+          <div class="card">
+            <strong style="display:block;margin-bottom:4px;">${state.activeRole==='student'?'Aakshi Gupta':state.activeRole==='kitchen'?'Ramesh Verma':'Dr. Hritik Nair'}</strong>
+            <div style="font-size:12px;color:var(--ink-muted);margin-bottom:12px;">${state.activeRole==='student'?'26BCS1042 · Hostel Block B':state.activeRole==='kitchen'?'KITCHEN-01 · Central Mess Hall':'WARDEN-B · Hostel Block B'}</div>
+            <input type="password" placeholder="Demo PIN (optional — 1234)" />
+            <button class="btn btn-emerald" onclick="loginAs('${state.activeRole}')">Open Workspace →</button>
+          </div>
+        </div>
+      `;
+    }
+
+    function studentHtml() {
+      const m = MENUS[state.meal];
+      const info = computeMeal(state.meal);
+      const skipped = state.optedOut[state.meal];
+      const now = new Date();
+      const dateStr = now.toLocaleDateString('en-IN', { month: 'short', day: 'numeric' });
+      const avoidedG = state.activeOptOuts[state.meal] * 250;
+      return `
+        ${bannerHtml()}
+        <div class="row-between" style="margin-bottom:10px;">
+          <div>
+            <div style="font-size:calc(24px * var(--scale));font-weight:800;letter-spacing:-0.6px;">Hi, Aakshi</div>
+            <div style="font-size:12px;color:var(--ink-muted);font-weight:600;">Hostel Block B · ${dateStr}</div>
+          </div>
+          <span class="badge">DEMO DATA</span>
+        </div>
+        <div class="date-strip">${dateStripHtml()}</div>
+        <div class="meal-pills">
+          ${Object.entries(MENUS).map(([key, val]) => `
+            <button class="meal-pill ${state.meal===key?'active':''}" onclick="selectMeal('${key}')">
+              <span class="status-dot ${val.open?'open':''}"></span>${val.label}
+            </button>
+          `).join('')}
+        </div>
+        <div class="card" style="${skipped ? 'background:var(--herb-tint);border-color:rgba(21,128,61,0.35);' : ''}">
+          <div class="row-between" style="margin-bottom:8px;">
+            <span style="font-size:12px;font-weight:700;color:var(--ink-muted);">${m.label} · Cutoff ${m.cutoff}</span>
+            <span class="badge" style="${m.open?'background:var(--emerald-tint);color:var(--emerald);border:0;':''}">${m.status}</span>
+          </div>
+          <div style="font-size:calc(21px * var(--scale));font-weight:800;letter-spacing:-0.4px;">
+            ${skipped ? `You skipped ${m.label}.` : `Are you eating ${m.label}?`}
+          </div>
+          <div style="font-size:12.5px;color:var(--ink-muted);margin:6px 0 14px;">
+            ${skipped ? `Kitchen headcount updated via server: ${info.count} students.` : `Skipping before cutoff avoids 250 g of cooked food waste (DEMO PORTIONS).`}
+          </div>
+          <button class="btn ${skipped?'btn-emerald':'btn-terracotta'}" ${m.open?'':'disabled'} onclick="toggleOptOut()">
+            ${!m.open ? 'Cutoff Closed' : skipped ? `I'm Eating ${m.label} (Undo)` : `I Won't Eat ${m.label}`}
+          </button>
+        </div>
+        <div class="card">
+          <div class="row-between" style="margin-bottom:8px;">
+            <strong>Today's ${m.label} Menu</strong>
+            <span class="badge">DEMO PORTIONS</span>
+          </div>
+          ${m.items.map(([name, cat]) => `<div class="menu-row"><span>${name}</span><span class="badge">${cat}</span></div>`).join('')}
+        </div>
+        <div class="banner" style="display:flex;gap:10px;align-items:center;">
+          <span style="font-size:22px;">🌿</span>
+          <div>
+            <strong>${kg(avoidedG)} kg avoided this meal</strong>
+            <div style="font-size:11.5px;opacity:0.9;">${state.activeOptOuts[state.meal]} opt-out(s) × 250 g = ${avoidedG} g (DEMO DATA)</div>
+          </div>
+        </div>
+        <div class="card" style="cursor:pointer;" onclick="state.profileOpen=!state.profileOpen;render()">
+          <div class="row-between">
+            <div><strong>Meal Credits: 22/30</strong><div style="font-size:11.5px;color:var(--ink-muted);">26BCS1042 · BE CSE AI & ML · DEMO DATA</div></div>
+            <span>${state.profileOpen?'▲':'▼'}</span>
+          </div>
+          ${state.profileOpen ? `<div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--border);font-size:12px;">
+            <div class="row-between"><span>Batch</span><strong>2026 - 2030</strong></div>
+            <div class="row-between" style="margin-top:5px;"><span>Semester</span><strong>1st Semester</strong></div>
+            <div class="row-between" style="margin-top:5px;"><span>Demo Logic Estimate</span><strong>${Math.max(0, info.count - 9)} eating</strong></div>
+          </div>` : ''}
+        </div>
+      `;
+    }
+
+    function kitchenHtml() {
+      const info = computeMeal(state.meal);
+      const pct = info.topUp > 0 ? Math.min(100, Math.round((info.pakka / info.topUp) * 100)) : 0;
+      return `
+        ${bannerHtml()}
+        <div class="meal-pills">
+          ${Object.entries(MENUS).map(([key, val]) => `
+            <button class="meal-pill ${state.meal===key?'active':''}" onclick="selectMeal('${key}')">${val.label}</button>
+          `).join('')}
+        </div>
+        ${state.safetyHold ? `<div class="banner hold"><strong>🛡 SAFETY HOLD ACTIVE</strong><br/>Unusual spike — keeping the previous prep plan until reviewed.</div>` : ''}
+        <div class="hero-slab">
+          <div class="row-between">
+            <span class="hero-muted" style="font-weight:800;letter-spacing:0.8px;font-size:11px;">${state.meal.toUpperCase()} · PLAN v${state.planVersion[state.meal]}</span>
+            <span class="badge dark">DEMO DATA</span>
+          </div>
+          <div class="hero-count ${state.flashCount?'flash':''}">${info.count}</div>
+          <div class="hero-muted">students expected · ${state.activeOptOuts[state.meal]} active opt-out(s)</div>
+          <div style="margin-top:14px;padding:12px;border-radius:15px;background:var(--emerald-soft);">
+            <div class="row-between" style="font-size:11.5px;font-weight:700;">
+              <span>Pakka batch: ${info.pakka}</span>
+              <span style="color:var(--on-emerald-muted);">Top-up ready until: ${info.topUp}</span>
+            </div>
+            <div class="qty-bar-bg" style="background:rgba(255,255,255,0.16);margin-bottom:0;">
+              <div class="qty-bar-fill" style="width:${pct}%;background:#7CF2A5;"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="row-between" style="margin-bottom:8px;">
+          <strong style="font-size:calc(16px * var(--scale));">${info.isSnacks ? 'Snacks Quantities' : 'Cook Quantities'}</strong>
+          <span class="badge">DEMO PORTIONS</span>
+        </div>
+
+        ${info.isSnacks ? `
+          <div class="card">
+            <div class="row-between"><strong>Masala Chai</strong><strong style="font-size:21px;color:var(--terracotta);font-variant-numeric:tabular-nums;">${L(info.chaiMl)} L</strong></div>
+            <div class="qty-bar-bg"><div class="qty-bar-fill" style="width:72%;background:var(--terracotta);"></div></div>
+            <small style="color:var(--ink-muted);">${comma(info.chaiMl)} ml (${PORTIONS.chaiMl} ml/student)</small>
+          </div>
+          <div class="card">
+            <div class="row-between"><strong>Onion Pakode</strong><strong style="font-size:21px;color:var(--amber);font-variant-numeric:tabular-nums;">${kg(info.pakodeG)} kg</strong></div>
+            <div class="qty-bar-bg"><div class="qty-bar-fill" style="width:65%;background:var(--amber);"></div></div>
+            <small style="color:var(--ink-muted);">${comma(info.pakodeG)} g (${PORTIONS.pakodeG} g/student)</small>
+          </div>
+        ` : `
+          <div class="card">
+            <div class="row-between"><strong>Steamed Rice (Chawal)</strong><strong style="font-size:21px;color:var(--emerald);font-variant-numeric:tabular-nums;">${kg(info.riceG)} kg</strong></div>
+            <div class="qty-bar-bg"><div class="qty-bar-fill" style="width:84%;background:var(--emerald);"></div></div>
+            <small style="color:var(--ink-muted);">${comma(info.riceG)} g (${state.portionOverride.rice} g/student)</small>
+          </div>
+          <div class="card">
+            <div class="row-between"><strong>Dal</strong><strong style="font-size:21px;color:var(--terracotta);font-variant-numeric:tabular-nums;">${kg(info.dalG)} kg</strong></div>
+            <div class="qty-bar-bg"><div class="qty-bar-fill" style="width:45%;background:var(--terracotta);"></div></div>
+            <small style="color:var(--ink-muted);">${comma(info.dalG)} g (${state.portionOverride.dal} g/student)</small>
+          </div>
+          <div class="card">
+            <div class="row-between"><strong>Veg (Sabzi)</strong><strong style="font-size:21px;color:var(--herb);font-variant-numeric:tabular-nums;">${kg(info.vegG)} kg</strong></div>
+            <div class="qty-bar-bg"><div class="qty-bar-fill" style="width:62%;background:var(--herb);"></div></div>
+            <small style="color:var(--ink-muted);">${comma(info.vegG)} g (${state.portionOverride.veg} g/student)</small>
+          </div>
+        `}
+
+        <div class="card">
+          <div class="row-between" style="margin-bottom:10px;">
+            <strong>Gnani Hindi Voice Proxy</strong>
+            <span class="badge">SERVER ONLY</span>
+          </div>
+          <button class="btn btn-emerald" onclick="triggerSunao()">🔊 Sunao</button>
+          ${state.hindiLine ? `<div class="hindi-box">${state.hindiLine}</div>` : ''}
+          ${state.voiceNotice ? `<div style="font-size:11.5px;color:var(--amber);font-weight:700;margin-top:6px;">${state.voiceNotice}</div>` : ''}
+          <hr style="border:0;border-top:1px solid var(--border);margin:14px 0;"/>
+          <input id="voiceTextInput" type="text" value="${state.voiceInput}" oninput="state.voiceInput=this.value" placeholder="e.g. 360 students honge" />
+          <button class="btn btn-outline" onclick="submitVoice()">🎙 Bol Ke Sudhaaro</button>
+          ${state.proposal ? `
+            <div class="proposal-box">
+              <strong>You said: ${state.proposal.summary}</strong>
+              <div style="font-size:12px;color:var(--ink-muted);margin-top:2px;">Apply this correction?</div>
+              <div class="two-col">
+                <button class="btn btn-emerald" style="min-height:48px;" onclick="confirmProposal()">Confirm</button>
+                <button class="btn btn-outline" style="min-height:48px;" onclick="cancelProposal()">Cancel</button>
+              </div>
+            </div>
+          ` : ''}
+        </div>
+
+        <div class="card">
+          <strong style="display:block;margin-bottom:8px;">Record Post-Meal Leftover</strong>
+          <div class="chip-row" style="margin-bottom:8px;">
+            ${['rice','dal','veg'].map(d => `<button class="ctrl-chip ${state.leftoverDish===d?'active':''}" onclick="state.leftoverDish='${d}';render()">${d.toUpperCase()}</button>`).join('')}
+          </div>
+          <div style="font-size:13px;font-weight:700;">Leftover: ${kg(state.leftoverGrams)} kg (${comma(state.leftoverGrams)} g)</div>
+          <input type="range" min="0" max="10000" step="500" value="${state.leftoverGrams}" oninput="state.leftoverGrams=Number(this.value);render()" />
+          <button class="btn btn-terracotta" onclick="logLeftover()">Log Leftover</button>
+          ${state.lastRec ? `<div class="hindi-box" style="background:var(--herb-tint);color:var(--herb);">Next suggestion: ${state.lastRec.next} g/student — ${state.lastRec.reason}</div>` : ''}
+        </div>
+
+        <strong style="display:block;margin:6px 0 8px;">Live Activity Feed</strong>
+        ${state.feed.map(f => `<div class="feed-item"><span class="feed-dot ${f.type==='amber'?'amber':''}"></span><span>${f.msg}</span></div>`).join('')}
+      `;
+    }
+
+    function wardenHtml() {
+      const wi = computeMeal(state.meal, state.whatIf);
+      const total4 = Object.values(state.counts).reduce((a, b) => a + b, 0);
+      const trend = [
+        ['Mon', 248, 226, 16], ['Tue', 237, 212, 18], ['Wed', 224, 193, 21],
+        ['Thu', 253, 233, 15], ['Fri', 249, 222, 19], ['Sat', 251, 228, 16], ['Today', 257, 238, 12],
+      ];
+      return `
+        ${bannerHtml()}
+        <div class="row-between" style="margin-bottom:10px;">
+          <strong style="font-size:calc(22px * var(--scale));">Warden Overview</strong>
+          <span class="badge">DEMO DATA</span>
+        </div>
+        <div class="hero-slab">
+          <div class="hero-muted" style="font-size:10.5px;font-weight:800;letter-spacing:0.8px;">FOOD SAVED TODAY · ILLUSTRATIVE</div>
+          <div style="font-family:'Space Grotesk',sans-serif;font-size:44px;font-weight:700;margin:4px 0;">18.5 kg</div>
+          <div class="hero-muted">Saved from pre-meal opt-outs (74 students × 250 g = 18.5 kg · DEMO DATA).</div>
+        </div>
+        <div class="kpi-row">
+          <div class="kpi-mini"><small>4 Meals</small><strong style="color:var(--emerald);">${comma(total4)}</strong></div>
+          <div class="kpi-mini"><small>Leftover</small><strong style="color:var(--amber);">12.3 kg</strong></div>
+          <div class="kpi-mini"><small>Plate Loss</small><strong style="color:var(--terracotta);">6.2 kg</strong></div>
+        </div>
+
+        <div class="card" style="${state.safetyHold?'background:var(--amber-tint);border-color:rgba(180,83,9,0.45);':''}">
+          <div class="row-between" style="margin-bottom:6px;">
+            <strong>Anomaly Guard (15% Spike)</strong>
+            <span class="badge">${state.safetyHold?'HOLD':'NORMAL'}</span>
+          </div>
+          <div style="font-size:12.5px;color:var(--ink-muted);margin-bottom:12px;">
+            ${state.safetyHold ? 'Unusual spike — keeping the previous prep plan until reviewed.' : 'Spike >15% vs 7-day baseline holds the previous safe prep plan.'}
+          </div>
+          <button class="btn btn-outline" onclick="triggerAnomaly()">⚠ Trigger Anomaly Safety Hold</button>
+        </div>
+
+        <div class="card">
+          <div class="row-between">
+            <strong>What-If Prep Simulator</strong>
+            <strong style="color:var(--emerald);">${state.whatIf} students</strong>
+          </div>
+          <input type="range" min="0" max="500" step="1" value="${state.whatIf}" oninput="state.whatIf=Number(this.value);render()" />
+          <div class="chip-row" style="margin-bottom:10px;">
+            ${[0,200,342,450].map(n => `<button class="ctrl-chip ${state.whatIf===n?'active':''}" onclick="state.whatIf=${n};render()">${n}</button>`).join('')}
+          </div>
+          ${wi.isSnacks
+            ? `<div style="font-weight:800;">Chai: ${L(wi.chaiMl)} L · Pakode: ${kg(wi.pakodeG)} kg</div>`
+            : `<div class="kpi-row" style="margin:0;">
+                <div class="kpi-mini" style="background:var(--canvas);"><small>Rice</small><strong>${kg(wi.riceG)} kg</strong></div>
+                <div class="kpi-mini" style="background:var(--canvas);"><small>Dal</small><strong>${kg(wi.dalG)} kg</strong></div>
+                <div class="kpi-mini" style="background:var(--canvas);"><small>Veg</small><strong>${kg(wi.vegG)} kg</strong></div>
+              </div>`
+          }
+        </div>
+
+        <div class="card">
+          <div class="row-between" style="margin-bottom:10px;">
+            <strong>7-Day Food Trend (kg)</strong>
+            <span class="badge">DEMO DATA</span>
+          </div>
+          <div style="height:130px;display:flex;align-items:flex-end;gap:6px;">
+            ${trend.map(([lbl, p, u, l]) => `
+              <div style="flex:1;display:flex;flex-direction:column;align-items:center;height:100%;justify-content:flex-end;">
+                <div style="flex:1;display:flex;align-items:flex-end;gap:2px;width:100%;justify-content:center;">
+                  <div style="width:6px;height:${Math.round(p/2.8)}%;background:var(--surface-alt);border-radius:3px;"></div>
+                  <div style="width:6px;height:${Math.round(u/2.8)}%;background:${lbl==='Today'?'var(--emerald)':'var(--herb)'};border-radius:3px;"></div>
+                  <div style="width:6px;height:${Math.max(5,Math.round(l/2.8))}%;background:var(--terracotta);border-radius:3px;"></div>
+                </div>
+                <span style="font-size:9.5px;margin-top:5px;font-weight:${lbl==='Today'?'800':'600'};color:${lbl==='Today'?'var(--emerald)':'var(--ink-muted)'};">${lbl}</span>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+
+        <div class="banner">
+          <div class="row-between"><strong>Silent Non-Responder Estimate</strong><span class="badge">DEMO LOGIC</span></div>
+          <div style="font-size:12px;margin-top:4px;">Predicted eating: <strong>${Math.max(0, state.counts[state.meal] - 9)}</strong> students (effective ${state.counts[state.meal]} − 9 silent estimate). Never claimed as live attendance.</div>
+        </div>
+
+        ${state.lastRec ? `
+          <div class="card">
+            <strong style="color:var(--emerald);">${state.lastRec.dish}: ${state.lastRec.prev} g → ${state.lastRec.next} g/student</strong>
+            <div style="font-size:12px;color:var(--ink-muted);margin-top:3px;">${state.lastRec.reason}</div>
+          </div>
+        ` : ''}
+      `;
+    }
+
+    function renderPhone(role, showRoleDock) {
+      const compactCls = state.compact ? 'phone compact' : 'phone';
+      if (!state.loggedIn && state.layout === 'single') {
+        return `<section class="${compactCls}"><div class="phone-notch"><span></span></div>${loginHtml()}</section>`;
+      }
+
+      let body = '';
+      if (state.uiState === 'loading') {
+        body = `<div class="state-center"><div style="font-size:32px;">⏳</div><h3>Syncing authoritative meal plan…</h3></div>`;
+      } else if (state.uiState === 'empty') {
+        body = `<div class="state-center"><div style="font-size:32px;">📭</div><h3>No meals scheduled yet</h3><button class="btn btn-emerald" onclick="setUiState('ready')">Load Demo Data</button></div>`;
+      } else if (state.uiState === 'error') {
+        body = `<div class="state-center"><div style="font-size:32px;">⚠️</div><h3>Could not reach Serverpod API</h3><p style="font-size:12.5px;color:var(--ink-muted);">Last-known snapshot stays safe.</p><button class="btn btn-emerald" onclick="setUiState('ready')">Retry Sync</button></div>`;
+      } else {
+        body = role === 'student' ? studentHtml() : role === 'kitchen' ? kitchenHtml() : wardenHtml();
+      }
+
+      return `
+        <section class="${compactCls}">
+          <div class="phone-notch"><span></span></div>
+          <div class="app-bar">
+            <div class="brand-mark" style="width:30px;height:30px;font-size:15px;">🍲</div>
+            <div class="app-title">Mess-Meter${state.layout==='dual' ? ` · ${role.charAt(0).toUpperCase()+role.slice(1)}` : ''}</div>
+            ${syncBadgeHtml()}
+            <button class="icon-btn" title="Sign out" onclick="state.loggedIn=false;setLayout('single')">↩</button>
+          </div>
+          ${showRoleDock ? `
+            <div class="role-dock">
+              <button class="role-tab ${role==='student'?'active':''}" onclick="switchRole('student')">Student</button>
+              <button class="role-tab ${role==='kitchen'?'active':''}" onclick="switchRole('kitchen')">Kitchen</button>
+              <button class="role-tab ${role==='warden'?'active':''}" onclick="switchRole('warden')">Warden</button>
+            </div>
+          ` : ''}
+          <div class="phone-scroll">${body}</div>
+        </section>
+      `;
+    }
+
+    function render() {
+      const stage = document.getElementById('stage');
+      if (state.layout === 'dual') {
+        stage.innerHTML = renderPhone('student', false) + renderPhone('kitchen', false);
+      } else {
+        stage.innerHTML = renderPhone(state.activeRole, true);
+      }
+    }
+
+    render();
+  </script>
+</body>
+</html>

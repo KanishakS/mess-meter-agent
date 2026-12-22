@@ -1,0 +1,16 @@
+name: mess_meter_server
+description: Authoritative Serverpod backend for Mess-Meter Agent (Team NOVEX).
+version: 1.0.0
+publish_to: none
+
+environment:
+  sdk: ^3.5.0
+
+dependencies:
+  serverpod: ^2.3.0
+  http: ^1.2.2
+
+dev_dependencies:
+  lints: ^5.0.0
+  test: ^1.25.0
+  serverpod_test: ^2.3.0

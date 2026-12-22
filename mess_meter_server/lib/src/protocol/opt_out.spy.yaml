@@ -1,0 +1,15 @@
+# Active opt-out uniqueness (studentId, mealId) where undoneAt IS NULL is enforced in SQL migration & transaction.
+class: OptOut
+table: opt_out
+fields:
+  studentId: int
+  mealId: int
+  createdAt: DateTime
+  undoneAt: DateTime?
+  idempotencyKey: String?
+indexes:
+  opt_out_student_meal_idx:
+    fields: studentId, mealId, undoneAt
+  opt_out_idempotency_idx:
+    fields: idempotencyKey
+    unique: true

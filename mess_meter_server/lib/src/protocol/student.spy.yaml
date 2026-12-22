@@ -1,0 +1,17 @@
+# Serverpod protocol model (.spy.yaml) — run `serverpod generate` after edits.
+class: Student
+table: student
+fields:
+  name: String
+  rollNo: String
+  hostelBlock: String
+  role: String
+  mealCredits: int
+  course: String
+  batch: String
+  semester: String
+  isDemo: bool
+indexes:
+  student_roll_no_idx:
+    fields: rollNo
+    unique: true

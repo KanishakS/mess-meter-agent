@@ -1,0 +1,32 @@
+# Secrets & local overrides
+**/passwords.yaml
+.env
+.env.*
+*.key
+*.pem
+*.jks
+*.keystore
+android/key.properties
+ios/Flutter/Release.xcconfig
+
+# Dart / Flutter / Serverpod generated caches
+build/
+.dart_tool/
+.packages
+.flutter-plugins
+.flutter-plugins-dependencies
+pubspec.lock
+coverage/
+
+# IDE & OS
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
+
+# Runtime backend store
+**/data/
+*.db
+*.sqlite
+*.tmp

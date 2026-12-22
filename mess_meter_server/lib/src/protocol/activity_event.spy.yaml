@@ -1,0 +1,12 @@
+class: ActivityEvent
+table: activity_event
+fields:
+  mealId: int
+  eventType: String
+  actorRole: String
+  message: String
+  deltaCount: int
+  createdAt: DateTime
+indexes:
+  activity_event_meal_idx:
+    fields: mealId, createdAt

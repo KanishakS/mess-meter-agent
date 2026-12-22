@@ -1,0 +1,27 @@
+name: mess_meter_flutter
+description: Mess-Meter Agent Flutter client with redesigned Warm Ivory & Forest Emerald UI.
+version: 1.0.0+1
+publish_to: none
+
+environment:
+  sdk: ^3.5.0
+  flutter: '>=3.24.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  http: ^1.2.2
+  mess_meter_client:
+    path: ../mess_meter_client
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  integration_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/icon/app_icon.png

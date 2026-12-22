@@ -1,0 +1,14 @@
+# Serverpod protocol model (.spy.yaml) — date is generated dynamically at app start.
+class: Meal
+table: meal
+fields:
+  dateKey: String
+  type: String
+  cutoffAt: DateTime
+  menuName: String
+  menuItemsJson: String
+  isDemo: bool
+indexes:
+  meal_date_type_idx:
+    fields: dateKey, type
+    unique: true

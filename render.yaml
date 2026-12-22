@@ -1,0 +1,18 @@
+services:
+  - type: web
+    name: mess-meter-backend
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health
+    envVars:
+      - key: PORT
+        value: "8080"
+      - key: DEMO_MODE
+        value: "true"
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: ADMIN_PIN
+        value: "9999"
+      - key: GNANI_API_KEY
+        sync: false

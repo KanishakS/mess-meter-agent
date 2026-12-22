@@ -1,0 +1,59 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+
+      - name: Install Serverpod CLI
+        run: dart pub global activate serverpod_cli 2.3.0
+
+      - name: Secret scan
+        run: bash tool/check_secrets.sh
+
+      - name: Server dependencies & unit tests
+        working-directory: mess_meter_server
+        run: |
+          dart pub get
+          dart test test/
+
+      - name: Flutter dependencies, analyze & tests
+        working-directory: mess_meter_flutter
+        run: |
+          flutter pub get
+          flutter analyze
+          flutter test --coverage
+
+      - name: Responsive layout check (360x640 @ 1.3x)
+        run: bash tool/check_layout.sh
+
+  android_artifact:
+    needs: verify
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - name: Build debug APK
+        working-directory: mess_meter_flutter
+        run: |
+          flutter pub get
+          flutter build apk --debug
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: mess-meter-debug-apk
+          path: mess_meter_flutter/build/app/outputs/flutter-apk/app-debug.apk

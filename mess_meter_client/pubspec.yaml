@@ -1,0 +1,10 @@
+name: mess_meter_client
+description: Generated Serverpod Dart client package for Mess-Meter Agent.
+version: 1.0.0
+publish_to: none
+
+environment:
+  sdk: ^3.5.0
+
+dependencies:
+  serverpod_client: ^2.3.0

@@ -1,0 +1,15 @@
+class: AgentAlert
+table: agent_alert
+fields:
+  mealId: int
+  type: String
+  severity: String
+  message: String
+  status: String
+  baselineOptOuts: int
+  observedOptOuts: int
+  spikePercent: int
+  createdAt: DateTime
+indexes:
+  agent_alert_meal_idx:
+    fields: mealId, createdAt

@@ -1,0 +1,29 @@
+apiServer:
+  port: 8080
+  publicHost: localhost
+  publicPort: 8080
+  publicScheme: http
+
+insightsServer:
+  port: 8081
+  publicHost: localhost
+  publicPort: 8081
+  publicScheme: http
+
+webServer:
+  port: 8082
+  publicHost: localhost
+  publicPort: 8082
+  publicScheme: http
+
+database:
+  host: localhost
+  port: 8090
+  name: mess_meter_agent
+  user: postgres
+  requireSsl: false
+
+maxRequestSize: 5242880
+sessionLogs:
+  persistentEnabled: true
+  consoleEnabled: true

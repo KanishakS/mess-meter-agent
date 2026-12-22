@@ -1,0 +1,14 @@
+# leftoverGrams strictly integer grams.
+class: LeftoverFeedback
+table: leftover_feedback
+fields:
+  mealId: int
+  dish: String
+  leftoverGrams: int
+  previousPortionGrams: int
+  suggestedPortionGrams: int
+  reason: String
+  createdAt: DateTime
+indexes:
+  leftover_feedback_meal_idx:
+    fields: mealId, createdAt
