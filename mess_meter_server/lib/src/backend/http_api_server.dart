@@ -185,6 +185,9 @@ class MessHttpApiServer {
 
     // Protected routes require valid session token
     if (claims == null) {
+      if (path == '/api/v1/voice/speak') {
+        stdout.writeln('[API /api/v1/voice/speak] status=401 reason=missing_or_invalid_token');
+      }
       return _json(401, <String, Object?>{'error': 'Missing or expired token.'});
     }
 
@@ -260,9 +263,14 @@ class MessHttpApiServer {
       );
       final cached = _voiceCache.get(cacheKey);
       if (cached != null) {
+        final b64 = base64Encode(cached);
+        stdout.writeln(
+          '[API /api/v1/voice/speak] mealId=$mealId status=200 source=cache '
+          'audioBytes=${cached.length} base64Len=${b64.length} demoMode=${db.demoMode}',
+        );
         return _json(200, <String, Object?>{
           'text': text,
-          'audioBase64': base64Encode(cached),
+          'audioBase64': b64,
           'source': 'cache',
           'isFallback': false,
         });
@@ -271,13 +279,22 @@ class MessHttpApiServer {
       final res = await client.synthesizeHindi(text: text);
       if (!res.isFallback && res.audioBytes != null) {
         _voiceCache.put(cacheKey, res.audioBytes!);
+        final b64 = base64Encode(res.audioBytes!);
+        stdout.writeln(
+          '[API /api/v1/voice/speak] mealId=$mealId status=200 source=gnani_tts '
+          'audioBytes=${res.audioBytes!.length} base64Len=${b64.length} demoMode=${db.demoMode}',
+        );
         return _json(200, <String, Object?>{
           'text': text,
-          'audioBase64': base64Encode(res.audioBytes!),
+          'audioBase64': b64,
           'source': 'gnani_tts',
           'isFallback': false,
         });
       }
+      stdout.writeln(
+        '[API /api/v1/voice/speak] mealId=$mealId status=200 source=text_fallback '
+        'audioBytes=0 notice=${res.reason} demoMode=${db.demoMode}',
+      );
       return _json(200, <String, Object?>{
         'text': text,
         'audioBase64': null,

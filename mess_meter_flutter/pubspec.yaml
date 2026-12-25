@@ -11,6 +11,7 @@ dependencies:
   flutter:
     sdk: flutter
   http: ^1.2.2
+  just_audio: ^0.10.6
   mess_meter_client:
     path: ../mess_meter_client
 

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:flutter/foundation.dart';
 import '../domain/meal_state.dart';
 import '../domain/mess_math.dart';
 import '../domain/voice_intent_parser.dart';
@@ -227,7 +228,7 @@ class LocalMessRepository implements MessRepository {
     return switch (role) {
       UserRole.student => const SessionUser(
           id: 1,
-          name: 'Aakshi Gupta',
+          name: 'Kanishak',
           rollNo: '26BCS1042',
           hostelBlock: 'Hostel Block B',
           role: UserRole.student,
@@ -474,6 +475,10 @@ class LocalMessRepository implements MessRepository {
     required int mealId,
     bool simulateFailure = false,
   }) async {
+    debugPrint(
+      '[Sunao][Local] speakPrepSheet mealId=$mealId simulateFailure=$simulateFailure '
+      '(offline demo repo — no audioBytes)',
+    );
     final prep = _buildPrepSheet(mealId);
     if (simulateFailure) {
       await Future<void>.delayed(const Duration(milliseconds: 220));

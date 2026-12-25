@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import '../data/mess_repository.dart';
 import '../data/offline_cache.dart';
+import '../data/voice_audio_player.dart';
 import '../domain/meal_state.dart';
 
 /// Shared application state controller — SINGLE source of truth across
@@ -11,11 +12,17 @@ class AppController extends ChangeNotifier {
   AppController({
     required MessRepository repository,
     OfflineCache? cache,
+    VoiceAudioPlayer? audioPlayer,
+    Future<void> Function(String audioBase64)? onPlayAudioBase64,
   })  : _repository = repository,
-        _cache = cache ?? OfflineCache();
+        _cache = cache ?? OfflineCache(),
+        _audioPlayer = audioPlayer,
+        _onPlayAudioBase64 = onPlayAudioBase64;
 
   final MessRepository _repository;
   final OfflineCache _cache;
+  VoiceAudioPlayer? _audioPlayer;
+  final Future<void> Function(String audioBase64)? _onPlayAudioBase64;
 
   SessionUser? _currentUser;
   MealSnapshot? _snapshot;
@@ -218,6 +225,11 @@ class AppController extends ChangeNotifier {
   Future<void> triggerSunao() async {
     _voiceError = null;
     final mealId = _snapshot?.mealId ?? _selectedMealId;
+    debugPrint(
+      '[Sunao][Ctrl] triggerSunao mealId=$mealId '
+      'repo=${_repository.runtimeType} syncMode=$_syncMode '
+      'simulateVoiceFailure=$_simulateVoiceFailure',
+    );
     try {
       final res = await _repository.speakPrepSheet(
         mealId: mealId,
@@ -227,10 +239,52 @@ class AppController extends ChangeNotifier {
       if (res.isFallback) {
         _voiceError = res.notice;
       }
-    } catch (_) {
+      debugPrint(
+        '[Sunao][Ctrl] response source=${res.source} isFallback=${res.isFallback} '
+        'audioBase64Len=${res.audioBase64?.length ?? 0} notice=${res.notice}',
+      );
+      notifyListeners();
+
+      final audioBase64 = res.audioBase64?.trim();
+      if (!res.isFallback && audioBase64 != null && audioBase64.isNotEmpty) {
+        try {
+          if (_onPlayAudioBase64 != null) {
+            await _onPlayAudioBase64(audioBase64);
+          } else {
+            final player = _audioPlayer ??= VoiceAudioPlayer();
+            await player.playBase64(
+              audioBase64,
+              onPlaybackError: (err) {
+                debugPrint('[Sunao][Ctrl] async playback error=$err');
+                _voiceError =
+                    'Audio playback unavailable. Read the Hindi line below.';
+                notifyListeners();
+              },
+            );
+          }
+        } catch (e, st) {
+          debugPrint('[Sunao][Ctrl] playback error=$e\n$st');
+          _voiceError =
+              'Audio playback unavailable. Read the Hindi line below.';
+          notifyListeners();
+        }
+      } else {
+        debugPrint('[Sunao][Ctrl] skipping playback (isFallback=${res.isFallback}, hasAudio=${audioBase64 != null && audioBase64.isNotEmpty})');
+      }
+    } catch (e, st) {
+      debugPrint('[Sunao][Ctrl] speakPrepSheet error=$e\n$st');
+      final fallbackPrep = _snapshot?.prepSheet;
+      if (fallbackPrep != null) {
+        _lastVoiceSpeak = VoiceSpeakResponse(
+          text: fallbackPrep.spokenHindiLine,
+          source: 'text_fallback',
+          isFallback: true,
+          notice: 'Voice synthesis unavailable. Read the Hindi line below.',
+        );
+      }
       _voiceError = 'Voice synthesis unavailable. Read the Hindi line below.';
+      notifyListeners();
     }
-    notifyListeners();
   }
 
   Future<void> submitVoiceCorrection(String transcript) async {
@@ -374,6 +428,7 @@ class AppController extends ChangeNotifier {
   @override
   void dispose() {
     _stopSync();
+    unawaited(_audioPlayer?.dispose() ?? Future<void>.value());
     super.dispose();
   }
 }

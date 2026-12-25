@@ -138,7 +138,7 @@ class PersistentMessDb {
     return <Map<String, dynamic>>[
       mk(
         id: 1,
-        name: 'Aakshi Gupta',
+        name: 'Kanishak',
         rollNo: '26BCS1042',
         hostelBlock: 'Hostel Block B',
         role: 'student',

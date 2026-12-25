@@ -15,7 +15,7 @@ class DemoSeed {
   static List<Map<String, Object>> seededUsers() => const <Map<String, Object>>[
         <String, Object>{
           'id': 1,
-          'name': 'Aakshi Gupta',
+          'name': 'Kanishak',
           'rollNo': '26BCS1042',
           'hostelBlock': 'Hostel Block B',
           'role': 'student',

@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 import 'dart:typed_data';
 import 'package:http/http.dart' as http;
 
@@ -35,9 +36,11 @@ class GnaniClient {
     String model = 'timbre-v3.0',
   }) async {
     if (!isConfigured) {
+      stdout.writeln('[Gnani TTS] fallback reason=key_not_configured');
       return const GnaniTtsResult.fallback(reason: 'Gnani key not configured on server; using text fallback.');
     }
 
+    final sw = Stopwatch()..start();
     try {
       final response = await _httpClient
           .post(
@@ -52,24 +55,53 @@ class GnaniClient {
               'model': model,
               'language': language,
               'audio_config': <String, Object>{
-                'sample_rate': 48000,
-                'container': 'wav',
+                'container': 'mp3',
+                'sample_rate': 24000,
+                'bitrate': '128k',
               },
             }),
           )
           .timeout(timeout);
+      sw.stop();
+
+      final contentType = (response.headers['content-type'] ?? '').toLowerCase();
+      stdout.writeln(
+        '[Gnani TTS] status=${response.statusCode} '
+        'contentType=${contentType.isEmpty ? "unknown" : contentType} '
+        'bytes=${response.bodyBytes.length} elapsedMs=${sw.elapsedMilliseconds}',
+      );
 
       if (response.statusCode >= 200 && response.statusCode < 300 && response.bodyBytes.isNotEmpty) {
+        if (contentType.contains('application/json')) {
+          final decoded = jsonDecode(response.body);
+          if (decoded is Map<String, dynamic>) {
+            final b64 = (decoded['audioBase64'] ?? decoded['audio'] ?? '').toString().trim();
+            if (b64.isNotEmpty) {
+              final decodedBytes = base64Decode(b64);
+              stdout.writeln('[Gnani TTS] json audio decoded bytes=${decodedBytes.length}');
+              return GnaniTtsResult.success(audioBytes: decodedBytes);
+            }
+          }
+          stdout.writeln('[Gnani TTS] fallback reason=json_without_audio');
+          return const GnaniTtsResult.fallback(
+            reason: 'TTS upstream returned JSON without audio payload; using fallback.',
+          );
+        }
         return GnaniTtsResult.success(audioBytes: response.bodyBytes);
       }
 
+      stdout.writeln('[Gnani TTS] fallback reason=http_${response.statusCode}_or_empty');
       return GnaniTtsResult.fallback(
         reason: 'TTS upstream returned HTTP ${response.statusCode}; using fallback.',
       );
     } on TimeoutException {
+      sw.stop();
+      stdout.writeln('[Gnani TTS] fallback reason=timeout elapsedMs=${sw.elapsedMilliseconds}');
       return const GnaniTtsResult.fallback(reason: 'TTS request timed out (2.5s limit).');
     } catch (_) {
+      sw.stop();
       // Never leak exception details that could contain headers.
+      stdout.writeln('[Gnani TTS] fallback reason=exception elapsedMs=${sw.elapsedMilliseconds}');
       return const GnaniTtsResult.fallback(reason: 'TTS service unavailable; using fallback.');
     }
   }

@@ -1,7 +1,9 @@
 import 'dart:async';
 import 'dart:convert';
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import '../domain/meal_state.dart';
+import 'local_mess_repository.dart';
 import 'mess_repository.dart';
 
 /// Live HTTP repository talking directly to the Mess-Meter Dart backend
@@ -11,13 +13,16 @@ class HttpMessRepository implements MessRepository {
   HttpMessRepository({
     required String baseUrl,
     http.Client? client,
+    LocalMessRepository? fallback,
   })  : _baseUrl = baseUrl.endsWith('/')
             ? baseUrl.substring(0, baseUrl.length - 1)
             : baseUrl,
-        _client = client ?? http.Client();
+        _client = client ?? http.Client(),
+        _fallback = fallback ?? LocalMessRepository();
 
   final String _baseUrl;
   final http.Client _client;
+  final LocalMessRepository _fallback;
   String? _token;
   int _lastUserId = 1;
 
@@ -46,6 +51,10 @@ class HttpMessRepository implements MessRepository {
           .timeout(const Duration(seconds: 6));
     } else {
       throw UnsupportedError('Unsupported method: $method');
+    }
+
+    if (path.contains('/voice/')) {
+      debugPrint('[Sunao][Http] $method $path status=${res.statusCode} bodyLen=${res.body.length}');
     }
 
     final decoded = jsonDecode(res.body);
@@ -223,26 +232,77 @@ class HttpMessRepository implements MessRepository {
     required int mealId,
     bool simulateFailure = false,
   }) async {
+    debugPrint(
+      '[Sunao][Http] speakPrepSheet mealId=$mealId simulateFailure=$simulateFailure '
+      'baseUrl=$_baseUrl hasToken=${_token != null && _token!.isNotEmpty}',
+    );
     if (simulateFailure) {
+      return _localSpeakFallback(
+        mealId: mealId,
+        notice: 'Voice timeout simulated (2.5s limit). Showing deterministic Hindi script.',
+      );
+    }
+
+    try {
+      final res = await _req(
+        'POST',
+        '/api/v1/voice/speak',
+        body: <String, Object?>{'mealId': mealId},
+      );
+      final text = (res['text'] ?? '').toString();
+      final audioBase64 = res['audioBase64']?.toString();
+      final hasAudio = audioBase64 != null && audioBase64.trim().isNotEmpty;
+      final isFallback = res['isFallback'] == true || !hasAudio;
+      debugPrint(
+        '[Sunao][Http] parsed source=${res['source']} isFallback=$isFallback '
+        'textLen=${text.length} audioBase64Len=${audioBase64?.length ?? 0} '
+        'notice=${res['notice']}',
+      );
+      final fallback = text.trim().isEmpty
+          ? await _localSpeakFallback(mealId: mealId)
+          : null;
+      return VoiceSpeakResponse(
+        text: text.trim().isNotEmpty ? text : fallback!.text,
+        source: isFallback
+            ? 'text_fallback'
+            : (res['source'] ?? 'gnani_tts').toString(),
+        isFallback: isFallback,
+        audioBase64: isFallback ? null : audioBase64,
+        notice: res['notice']?.toString(),
+      );
+    } catch (e) {
+      debugPrint('[Sunao][Http] error=$e — falling back to local Hindi text');
+      return _localSpeakFallback(
+        mealId: mealId,
+        notice: 'Voice server unavailable. Showing deterministic Hindi script.',
+      );
+    }
+  }
+
+  Future<VoiceSpeakResponse> _localSpeakFallback({
+    required int mealId,
+    String? notice,
+  }) async {
+    try {
       final prep = await getPrepSheet(mealId: mealId);
       return VoiceSpeakResponse(
         text: prep.spokenHindiLine,
         source: 'text_fallback',
         isFallback: true,
-        notice: 'Voice timeout simulated (2.5s limit). Showing deterministic Hindi script.',
+        notice: notice ?? 'Showing deterministic Hindi script.',
+      );
+    } catch (_) {
+      final local = await _fallback.speakPrepSheet(
+        mealId: mealId,
+        simulateFailure: true,
+      );
+      return VoiceSpeakResponse(
+        text: local.text,
+        source: 'text_fallback',
+        isFallback: true,
+        notice: notice ?? local.notice,
       );
     }
-    final res = await _req(
-      'POST',
-      '/api/v1/voice/speak',
-      body: <String, Object?>{'mealId': mealId},
-    );
-    return VoiceSpeakResponse(
-      text: (res['text'] ?? '').toString(),
-      source: (res['source'] ?? 'text_fallback').toString(),
-      isFallback: res['isFallback'] == true,
-      notice: res['notice']?.toString(),
-    );
   }
 
   @override

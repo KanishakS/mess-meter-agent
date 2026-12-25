@@ -21,7 +21,9 @@ Future<void> main(List<String> args) async {
   final dataFile = env['DATA_FILE'] ?? 'data/mess_meter_store.json';
   final sessionSecret = env['SESSION_SECRET'];
   final adminPin = env['ADMIN_PIN'] ?? '9999';
-  final gnaniApiKey = env['GNANI_API_KEY'] ?? '';
+  final envGnaniKey = (env['GNANI_API_KEY'] ?? '').trim();
+  final gnaniApiKey =
+      envGnaniKey.isNotEmpty ? envGnaniKey : _loadDevelopmentGnaniKey();
   final demoMode = (env['DEMO_MODE'] ?? 'true').toLowerCase() != 'false';
 
   final db = PersistentMessDb(
@@ -64,4 +66,40 @@ String _resolveFirstExisting(List<String> candidates) {
     if (File(path).existsSync()) return path;
   }
   return candidates.first;
+}
+
+String _loadDevelopmentGnaniKey() {
+  final path = _resolveFirstExisting(<String>[
+    'config/passwords.yaml',
+    'mess_meter_server/config/passwords.yaml',
+  ]);
+  final file = File(path);
+  if (!file.existsSync()) return '';
+
+  var inDevelopment = false;
+  for (final rawLine in file.readAsLinesSync()) {
+    final trimmed = rawLine.trim();
+    if (trimmed.isEmpty || trimmed.startsWith('#')) continue;
+
+    final isTopLevel = !rawLine.startsWith(' ') && !rawLine.startsWith('\t');
+    if (isTopLevel) {
+      inDevelopment = trimmed.startsWith('development:');
+      continue;
+    }
+
+    if (inDevelopment && trimmed.startsWith('gnaniApiKey:')) {
+      var value = trimmed.substring('gnaniApiKey:'.length).trim();
+      if ((value.startsWith("'") && value.endsWith("'") && value.length >= 2) ||
+          (value.startsWith('"') && value.endsWith('"') && value.length >= 2)) {
+        value = value.substring(1, value.length - 1).trim();
+      } else {
+        final commentIdx = value.indexOf('#');
+        if (commentIdx != -1) {
+          value = value.substring(0, commentIdx).trim();
+        }
+      }
+      return value;
+    }
+  }
+  return '';
 }

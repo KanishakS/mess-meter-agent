@@ -209,12 +209,14 @@ class VoiceSpeakResponse {
     required this.text,
     required this.source,
     required this.isFallback,
+    this.audioBase64,
     this.notice,
   });
 
   final String text;
   final String source; // 'gnani_tts' | 'cache' | 'text_fallback'
   final bool isFallback;
+  final String? audioBase64;
   final String? notice;
 }
 

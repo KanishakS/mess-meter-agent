@@ -28,7 +28,7 @@ class _LoginScreenState extends State<LoginScreen> {
   (String, String, String, IconData) _roleProfile(UserRole role) {
     return switch (role) {
       UserRole.student => (
-          'Aakshi Gupta',
+          'Kanishak',
           '26BCS1042 · Hostel Block B',
           'Opt out or undo meals before cutoff and see exact deterministic food impact.',
           Icons.school_rounded,
